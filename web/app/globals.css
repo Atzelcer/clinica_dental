@@ -1,0 +1,135 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primario: #0D7A72;
+  --color-secundario: #F0FDFA;
+}
+
+html, body {
+  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display), var(--font-sans), ui-sans-serif, sans-serif;
+}
+
+/* Scrollbar sutil y minimalista */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Animaciones suaves de pagina, modales y skeletons */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes modalOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+@keyframes backdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes backdropOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-modal-in {
+  animation: modalIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-modal-out {
+  animation: modalOut 200ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.animate-backdrop-in {
+  animation: backdropIn 220ms ease-out both;
+}
+
+.animate-backdrop-out {
+  animation: backdropOut 200ms ease-in both;
+}
+
+/* Ajuste responsivo del SVG de react-odontogram por media arcada */
+.odontogram-host > div,
+.odontogram-host svg {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  max-width: 440px;
+}
+
+/* Fondo de dientes: flotación suave y destellos */
+@keyframes diente-flota {
+  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+  50% { transform: translateY(-7px) rotate(var(--r, 0deg)); }
+}
+.diente-flota {
+  transform: rotate(var(--r, 0deg));
+  animation: diente-flota 7s ease-in-out infinite;
+}
+@keyframes destello-titila {
+  0%, 100% { opacity: 0.15; transform: scale(0.7); }
+  50% { opacity: 0.85; transform: scale(1.1); }
+}
+.destello {
+  animation: destello-titila 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .diente-flota, .destello { animation: none; }
+}

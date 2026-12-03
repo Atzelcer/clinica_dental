@@ -1,0 +1,26 @@
+# Dependencias y build de Next.js
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+
+# Variables de entorno y credenciales sensibles (Oracle, wallet OCI)
+.env
+.env.*
+!.env.example
+*.pem
+*.wallet
+wallet*/
+sqlnet.log
+*.log
+
+# Datos de Oracle en Docker (no versionar)
+oracle-data/
+oradata/
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

@@ -1,0 +1,50 @@
+# Sistema Integral de Clinica Dental - SIS306 (Oracle Database 19c)
+# Todo el proyecto esta en espanol y es 100% compatible con Oracle 19c.
+# La BD en nube despliega en Autonomous Database 19c Always Free (OCI).
+# En local usamos imagen 23ai Free solo por conveniencia (sin licencia),
+# porque todo el SQL/PL-SQL de /oracle es compatible con 19c (sin features 23ai).
+
+services:
+  oracle:
+    # Imagen sin registro previo. Corre igual el SQL 19c.
+    # Para 19c estricto en local: cambiar a container-registry.oracle.com/database/enterprise:19.3.0
+    # (requiere docker login tras aceptar licencia).
+    image: gvenzl/oracle-free:23.26.3
+    container_name: clinica-oracle
+    ports:
+      - "127.0.0.1:1521:1521"
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PWD:-CHANGE_ME_SysPwd1}
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+      # Los scripts /oracle/*.sql corren solos en el primer arranque, en orden alfabetico.
+      - ./oracle:/container-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+    networks: [clinica]
+
+  web:
+    build: ./web
+    container_name: clinica-web
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./web/.env.example
+    environment:
+      DB_USER: clinica
+      DB_PASSWORD: ${APP_PWD:-CHANGE_ME_AppPwd1}
+      # Local (FREEPDB1). En nube cambia a alias *_high + wallet (ver web/lib/db.ts).
+      DB_CONNECT_STRING: //oracle:1521/FREEPDB1
+    depends_on:
+      oracle:
+        condition: service_healthy
+    networks: [clinica]
+
+volumes:
+  oracle-data:
+
+networks:
+  clinica:
