@@ -441,7 +441,7 @@ function ConceptualTab({
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("dev_erd_posiciones");
+      const saved = localStorage.getItem("dev_conceptual_posiciones");
       if (saved) setPosicionesManuales(JSON.parse(saved));
     } catch {
       // ignorar errores de localStorage
@@ -451,7 +451,7 @@ function ConceptualTab({
   useEffect(() => {
     try {
       if (Object.keys(posicionesManuales).length > 0) {
-        localStorage.setItem("dev_erd_posiciones", JSON.stringify(posicionesManuales));
+        localStorage.setItem("dev_conceptual_posiciones", JSON.stringify(posicionesManuales));
       }
     } catch {
       // ignorar errores de localStorage
