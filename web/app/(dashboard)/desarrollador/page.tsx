@@ -9,6 +9,7 @@ import {
   FileCode2,
   GitFork,
   KeyRound,
+  Layers,
   Link2,
   Maximize2,
   Play,
@@ -66,7 +67,7 @@ interface SqlResultado {
   elapsedMs?: number;
 }
 
-type TabId = "erd" | "explorador" | "sql";
+type TabId = "conceptual" | "erd" | "explorador" | "sql";
 
 /* ───────────────────────── Plantillas SQL ───────────────────────── */
 
@@ -326,6 +327,13 @@ export default function DesarrolladorPage() {
       {/* Pestañas principales */}
       <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
         <TabButton
+          activo={tab === "conceptual"}
+          onClick={() => setTab("conceptual")}
+          icon={<Layers className="h-4 w-4" />}
+          label="Diseño Conceptual"
+          badge={tablas.length > 0 ? `${tablas.length} entidades` : undefined}
+        />
+        <TabButton
           activo={tab === "erd"}
           onClick={() => setTab("erd")}
           icon={<GitFork className="h-4 w-4" />}
@@ -362,6 +370,7 @@ export default function DesarrolladorPage() {
         </Card>
       ) : (
         <>
+          {tab === "conceptual" && <ConceptualTab tablas={tablas} relaciones={relaciones} />}
           {tab === "erd" && <ErdTab tablas={tablas} relaciones={relaciones} />}
           {tab === "explorador" && <ExploradorTab tablas={tablas} />}
           {tab === "sql" && <EditorSqlTab />}
@@ -414,6 +423,254 @@ function TabButton({
 /* ═══════════════════════════════════════════════════════════════════════════
    1. PESTAÑA: DISEÑO LÓGICO (PATA DE GALLO / ERD)
    ═══════════════════════════════════════════════════════════════════════════ */
+
+function ConceptualTab({
+  tablas,
+  relaciones,
+}: {
+  tablas: TablaEsquema[];
+  relaciones: RelacionEsquema[];
+}) {
+  const [zoom, setZoom] = useState(0.85);
+  const [pan, setPan] = useState({ x: 30, y: 30 });
+  const [arrastrando, setArrastrando] = useState(false);
+  const inicioArrastre = useRef({ x: 0, y: 0 });
+  const [posicionesManuales, setPosicionesManuales] = useState<
+    Record<string, { x: number; y: number }>
+  >({});
+  const arrastrandoNodo = useRef<{
+    nombre: string;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    movido: boolean;
+  } | null>(null);
+  const [entidadSeleccionada, setEntidadSeleccionada] = useState<string | null>(null);
+
+  const BOX_W = 190;
+  const BOX_H = 54;
+  const GAP_X = 140;
+  const GAP_Y = 100;
+  const COLS = 4;
+
+  const layout = useMemo(() => {
+    const pos = new Map<string, { x: number; y: number; w: number; h: number; tabla: TablaEsquema }>();
+    tablas.forEach((t, idx) => {
+      const col = idx % COLS;
+      const row = Math.floor(idx / COLS);
+      const manual = posicionesManuales[t.nombre];
+      const x = manual ? manual.x : col * (BOX_W + GAP_X);
+      const y = manual ? manual.y : row * (BOX_H + GAP_Y);
+      pos.set(t.nombre, { x, y, w: BOX_W, h: BOX_H, tabla: t });
+    });
+    return pos;
+  }, [tablas, posicionesManuales]);
+
+  const relacionadas = useMemo(() => {
+    if (!entidadSeleccionada) return new Set<string>();
+    const s = new Set<string>([entidadSeleccionada]);
+    for (const r of relaciones) {
+      if (r.tablaOrigen === entidadSeleccionada) s.add(r.tablaDestino);
+      if (r.tablaDestino === entidadSeleccionada) s.add(r.tablaOrigen);
+    }
+    return s;
+  }, [entidadSeleccionada, relaciones]);
+
+  const handleMouseDown = (e: React.MouseEvent<SVGSVGElement>) => {
+    if ((e.target as HTMLElement).closest("[data-conceptual-node]")) return;
+    setArrastrando(true);
+    inicioArrastre.current = { x: e.clientX - pan.x, y: e.clientY - pan.y };
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (arrastrandoNodo.current) {
+      const dx = (e.clientX - arrastrandoNodo.current.startX) / zoom;
+      const dy = (e.clientY - arrastrandoNodo.current.startY) / zoom;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) arrastrandoNodo.current.movido = true;
+      const nombre = arrastrandoNodo.current.nombre;
+      setPosicionesManuales((prev) => ({
+        ...prev,
+        [nombre]: {
+          x: arrastrandoNodo.current!.origX + dx,
+          y: arrastrandoNodo.current!.origY + dy,
+        },
+      }));
+      return;
+    }
+    if (!arrastrando) return;
+    setPan({ x: e.clientX - inicioArrastre.current.x, y: e.clientY - inicioArrastre.current.y });
+  };
+
+  const handleMouseUp = () => {
+    setArrastrando(false);
+    if (arrastrandoNodo.current) {
+      const fueMovido = arrastrandoNodo.current.movido;
+      arrastrandoNodo.current = null;
+      if (fueMovido) {
+        setTimeout(() => {
+          arrastrandoNodo.current = null;
+        }, 0);
+      }
+    }
+  };
+
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader className="flex-wrap gap-2 border-b border-slate-100 bg-slate-50/60 py-3">
+        <div className="flex items-center gap-2">
+          <Layers className="h-4 w-4 text-teal-700" />
+          <CardTitle>Diseño Conceptual (Entidad – Relación)</CardTitle>
+          <Badge tone="slate">{tablas.length} entidades</Badge>
+          <Badge tone="teal">{relaciones.length} relaciones</Badge>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {entidadSeleccionada && (
+            <Button variant="ghost" size="sm" onClick={() => setEntidadSeleccionada(null)} className="text-xs">
+              Limpiar selección
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={() => setZoom((z) => Math.max(0.4, +(z - 0.1).toFixed(2)))}>
+            <ZoomOut className="h-3.5 w-3.5" />
+          </Button>
+          <span className="min-w-[44px] text-center text-xs font-medium text-slate-600">
+            {Math.round(zoom * 100)}%
+          </span>
+          <Button variant="outline" size="sm" onClick={() => setZoom((z) => Math.min(1.6, +(z + 0.1).toFixed(2)))}>
+            <ZoomIn className="h-3.5 w-3.5" />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setZoom(0.85);
+              setPan({ x: 30, y: 30 });
+              setPosicionesManuales({});
+            }}
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent className="p-0">
+        <div className="relative h-[620px] w-full overflow-hidden bg-slate-50">
+          <svg
+            className={cn("h-full w-full select-none", arrastrando ? "cursor-grabbing" : "cursor-grab")}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
+          >
+            <defs>
+              <pattern id="conceptual-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+                <circle cx="1" cy="1" r="1" fill="#cbd5e1" opacity="0.6" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#conceptual-grid)" />
+            <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
+              {relaciones.map((rel, idx) => {
+                const orig = layout.get(rel.tablaOrigen);
+                const dest = layout.get(rel.tablaDestino);
+                if (!orig || !dest) return null;
+                const activa =
+                  !entidadSeleccionada ||
+                  rel.tablaOrigen === entidadSeleccionada ||
+                  rel.tablaDestino === entidadSeleccionada;
+                const x1 = orig.x + orig.w / 2;
+                const y1 = orig.y + orig.h / 2;
+                const x2 = dest.x + dest.w / 2;
+                const y2 = dest.y + dest.h / 2;
+                const mx = (x1 + x2) / 2;
+                const my = (y1 + y2) / 2;
+                const stroke = activa ? (entidadSeleccionada ? "#0D7A72" : "#64748b") : "#cbd5e1";
+
+                return (
+                  <g key={`c-${rel.tablaOrigen}-${rel.columnaOrigen}-${idx}`} opacity={activa ? 1 : 0.2}>
+                    <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={stroke} strokeWidth={activa && entidadSeleccionada ? 2 : 1.3} />
+                    <polygon
+                      points={`${mx},${my - 14} ${mx + 22},${my} ${mx},${my + 14} ${mx - 22},${my}`}
+                      fill="#ffffff"
+                      stroke={stroke}
+                      strokeWidth={1.4}
+                    />
+                    <text x={mx} y={my + 3} textAnchor="middle" fontSize={8} fontWeight={700} fill={stroke}>
+                      1:N
+                    </text>
+                    <text x={(x1 + mx) / 2} y={(y1 + my) / 2 - 4} fontSize={10} fontWeight={700} fill="#0f172a">
+                      N
+                    </text>
+                    <text x={(x2 + mx) / 2} y={(y2 + my) / 2 - 4} fontSize={10} fontWeight={700} fill="#0f172a">
+                      1
+                    </text>
+                  </g>
+                );
+              })}
+
+              {Array.from(layout.values()).map(({ x, y, w, h, tabla }) => {
+                const esSel = entidadSeleccionada === tabla.nombre;
+                const atenuada = Boolean(entidadSeleccionada && !relacionadas.has(tabla.nombre));
+                const pks = tabla.columnas.filter((c) => c.esPk).map((c) => c.nombre).join(", ");
+                return (
+                  <g
+                    key={tabla.nombre}
+                    data-conceptual-node="true"
+                    transform={`translate(${x}, ${y})`}
+                    onMouseDown={(e) => {
+                      e.stopPropagation();
+                      arrastrandoNodo.current = {
+                        nombre: tabla.nombre,
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        origX: x,
+                        origY: y,
+                        movido: false,
+                      };
+                    }}
+                    onClick={() => {
+                      if (arrastrandoNodo.current?.movido) return;
+                      setEntidadSeleccionada((prev) => (prev === tabla.nombre ? null : tabla.nombre));
+                    }}
+                    className="cursor-grab active:cursor-grabbing"
+                    opacity={atenuada ? 0.3 : 1}
+                  >
+                    <rect
+                      width={w}
+                      height={h}
+                      rx={6}
+                      fill={esSel ? "#f0fdfa" : "#ffffff"}
+                      stroke={esSel ? "#0D7A72" : "#0f172a"}
+                      strokeWidth={esSel ? 2.5 : 1.5}
+                    />
+                    <text
+                      x={w / 2}
+                      y={24}
+                      textAnchor="middle"
+                      fontSize={11.5}
+                      fontWeight={700}
+                      fill="#0f172a"
+                      fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                    >
+                      {tabla.nombre}
+                    </text>
+                    <text x={w / 2} y={40} textAnchor="middle" fontSize={9} fill="#64748b">
+                      {pks ? `PK: ${pks.length > 24 ? pks.slice(0, 23) + "…" : pks}` : `${tabla.columnas.length} atributos`}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          </svg>
+        </div>
+        <div className="flex flex-wrap items-center gap-4 border-t border-slate-100 bg-white px-4 py-2.5 text-[11px] text-slate-600">
+          <span className="font-medium text-slate-800">Modelo Conceptual:</span>
+          <span>Rectángulos = Entidades</span>
+          <span>Rombos = Relaciones (1:N)</span>
+          <span>Arrastra las entidades libremente para organizar la vista</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 function ErdTab({
   tablas,
