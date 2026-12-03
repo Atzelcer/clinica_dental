@@ -438,6 +438,25 @@ function ConceptualTab({
   const [posicionesManuales, setPosicionesManuales] = useState<
     Record<string, { x: number; y: number }>
   >({});
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("dev_conceptual_posiciones");
+      if (saved) setPosicionesManuales(JSON.parse(saved));
+    } catch {
+      // ignorar errores de localStorage
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      if (Object.keys(posicionesManuales).length > 0) {
+        localStorage.setItem("dev_conceptual_posiciones", JSON.stringify(posicionesManuales));
+      }
+    } catch {
+      // ignorar errores de localStorage
+    }
+  }, [posicionesManuales]);
   const arrastrandoNodo = useRef<{
     nombre: string;
     startX: number;
@@ -546,6 +565,11 @@ function ConceptualTab({
               setZoom(0.85);
               setPan({ x: 30, y: 30 });
               setPosicionesManuales({});
+              try {
+                localStorage.removeItem("dev_conceptual_posiciones");
+              } catch {
+                // ignorar
+              }
             }}
           >
             <Maximize2 className="h-3.5 w-3.5" />
@@ -725,6 +749,25 @@ function ErdTab({
   const [posicionesManuales, setPosicionesManuales] = useState<
     Record<string, { x: number; y: number }>
   >({});
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("dev_conceptual_posiciones");
+      if (saved) setPosicionesManuales(JSON.parse(saved));
+    } catch {
+      // ignorar errores de localStorage
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      if (Object.keys(posicionesManuales).length > 0) {
+        localStorage.setItem("dev_conceptual_posiciones", JSON.stringify(posicionesManuales));
+      }
+    } catch {
+      // ignorar errores de localStorage
+    }
+  }, [posicionesManuales]);
   const arrastrandoNodo = useRef<{
     nombre: string;
     startX: number;
