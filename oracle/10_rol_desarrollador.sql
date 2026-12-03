@@ -43,7 +43,7 @@ BEGIN
     END IF;
 
     -- 4. Usuario semilla 'dev' (personal + usuario con hash)
-    SELECT COUNT(*) INTO v_n FROM USUARIO WHERE username = 'dev';
+    SELECT COUNT(*) INTO v_n FROM USUARIO WHERE nombre_usuario = 'dev';
     IF v_n = 0 THEN
         SELECT COUNT(*) INTO v_n FROM PERSONAL WHERE ci = '9999999';
         IF v_n = 0 THEN
