@@ -609,7 +609,9 @@ function ConceptualTab({
               {Array.from(layout.values()).map(({ x, y, w, h, tabla }) => {
                 const esSel = entidadSeleccionada === tabla.nombre;
                 const atenuada = Boolean(entidadSeleccionada && !relacionadas.has(tabla.nombre));
-                const pks = tabla.columnas.filter((c) => c.esPk).map((c) => c.nombre).join(", ");
+                const attrs = tabla.columnas.slice(0, 6);
+                const cx = w / 2;
+                const cy = h / 2;
                 return (
                   <g
                     key={tabla.nombre}
@@ -633,6 +635,42 @@ function ConceptualTab({
                     className="cursor-grab active:cursor-grabbing"
                     opacity={atenuada ? 0.3 : 1}
                   >
+                    {/* Óvalos de atributos alrededor de la entidad */}
+                    {attrs.map((col, aIdx) => {
+                      const angle = ((aIdx / Math.max(attrs.length, 1)) * Math.PI * 2) - Math.PI / 2;
+                      const rx = w / 2 + 54;
+                      const ry = h / 2 + 34;
+                      const ax = cx + Math.cos(angle) * rx;
+                      const ay = cy + Math.sin(angle) * ry;
+                      const label = col.nombre.length > 13 ? `${col.nombre.slice(0, 12)}…` : col.nombre;
+                      return (
+                        <g key={`attr-${tabla.nombre}-${col.nombre}`}>
+                          <line x1={cx} y1={cy} x2={ax} y2={ay} stroke="#94a3b8" strokeWidth={0.9} />
+                          <ellipse
+                            cx={ax}
+                            cy={ay}
+                            rx={42}
+                            ry={13}
+                            fill={col.esPk ? "#fef3c7" : "#ffffff"}
+                            stroke={col.esPk ? "#d97706" : "#94a3b8"}
+                            strokeWidth={col.esPk ? 1.3 : 1}
+                          />
+                          <text
+                            x={ax}
+                            y={ay + 3}
+                            textAnchor="middle"
+                            fontSize={8}
+                            fontWeight={col.esPk ? 700 : 500}
+                            textDecoration={col.esPk ? "underline" : undefined}
+                            fill={col.esPk ? "#92400e" : "#334155"}
+                            fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                          >
+                            {label}
+                          </text>
+                        </g>
+                      );
+                    })}
+
                     <rect
                       width={w}
                       height={h}
@@ -653,7 +691,7 @@ function ConceptualTab({
                       {tabla.nombre}
                     </text>
                     <text x={w / 2} y={40} textAnchor="middle" fontSize={9} fill="#64748b">
-                      {pks ? `PK: ${pks.length > 24 ? pks.slice(0, 23) + "…" : pks}` : `${tabla.columnas.length} atributos`}
+                      {tabla.columnas.length} atributos
                     </text>
                   </g>
                 );
@@ -664,6 +702,7 @@ function ConceptualTab({
         <div className="flex flex-wrap items-center gap-4 border-t border-slate-100 bg-white px-4 py-2.5 text-[11px] text-slate-600">
           <span className="font-medium text-slate-800">Modelo Conceptual:</span>
           <span>Rectángulos = Entidades</span>
+          <span>Óvalos = Atributos (PK subrayada)</span>
           <span>Rombos = Relaciones (1:N)</span>
           <span>Arrastra las entidades libremente para organizar la vista</span>
         </div>
