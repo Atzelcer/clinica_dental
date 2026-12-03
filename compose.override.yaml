@@ -1,0 +1,23 @@
+# Configuración exclusiva de desarrollo local
+# Se carga automáticamente junto a compose.yaml al ejecutar `docker compose up`
+
+services:
+  oracle:
+    ports:
+      - "127.0.0.1:1521:1521"
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PWD:-CHANGE_ME_SysPwd1}
+
+  web:
+    build:
+      target: dev
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./web:/app
+      - /app/node_modules
+    environment:
+      DB_USER: ${DB_USER:-clinica}
+      DB_PASSWORD: ${APP_PWD:-CHANGE_ME_AppPwd1}
+      DB_CONNECT_STRING: ${DB_CONNECT_STRING:-//oracle:1521/FREEPDB1}
+      SESSION_SECRET: ${SESSION_SECRET:-alba-dental-sis306-secreto-local}

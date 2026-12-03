@@ -1,0 +1,49 @@
+# Configuración exclusiva de producción (EC2 / Nube)
+# Ejecutar con: docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+
+services:
+  oracle:
+    restart: unless-stopped
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PWD:?Define ORACLE_PWD en .env}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  web:
+    build:
+      target: prod
+    restart: unless-stopped
+    # Sin ports expuestos al host: solo accesible internamente por Nginx
+    environment:
+      DB_USER: ${DB_USER:-clinica}
+      DB_PASSWORD: ${APP_PWD:?Define APP_PWD en .env}
+      DB_CONNECT_STRING: ${DB_CONNECT_STRING:-//oracle:1521/FREEPDB1}
+      SESSION_SECRET: ${SESSION_SECRET:?Define SESSION_SECRET en .env}
+      WALLET_LOCATION: ${WALLET_LOCATION:-}
+      WALLET_PASSWORD: ${WALLET_PASSWORD:-}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  nginx:
+    image: nginx:alpine
+    container_name: clinica-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - web
+    networks:
+      - clinica
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
