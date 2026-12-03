@@ -1,9 +1,12 @@
 import { getConnection, oracledb } from "@/lib/db";
+import { exigirSesion } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 // POST /api/pacientes — PKG_PACIENTES_CITAS.prc_registrar_paciente (RN01-RN03)
 export async function POST(req: Request) {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
   const b = await req.json();
   const conn = await getConnection();
   try {
@@ -38,6 +41,8 @@ export async function POST(req: Request) {
 }
 
 export async function GET() {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
   const conn = await getConnection();
   try {
     const r = await conn.execute(

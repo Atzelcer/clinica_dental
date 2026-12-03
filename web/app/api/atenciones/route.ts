@@ -1,8 +1,11 @@
 import { getConnection, oracledb } from "@/lib/db";
+import { exigirSesion, leerSesion } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
   const conn = await getConnection();
   try {
     const [citas, atenciones] = await Promise.all([
@@ -37,6 +40,9 @@ export async function GET() {
 
 // POST /api/atenciones — RT02: cabecera + hallazgos FDI en la misma transaccion
 export async function POST(req: Request) {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
+  const sesion = leerSesion()!;
   const b = await req.json();
   const conn = await getConnection();
   try {
@@ -53,7 +59,7 @@ export async function POST(req: Request) {
         motivo: b.motivo_consulta || "Consulta odontológica",
         diag: b.diagnostico,
         obs: b.observaciones || null,
-        usuario: Number(b.id_usuario || 2),
+        usuario: sesion.id,
         at: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
       }
     );

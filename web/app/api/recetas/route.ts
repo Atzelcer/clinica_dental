@@ -1,6 +1,6 @@
 import { getConnection, oracledb } from "@/lib/db";
 import { asegurarRecetas } from "@/lib/recetas";
-import { leerSesion } from "@/lib/session";
+import { exigirSesion, leerSesion } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 const OBJ = { outFormat: oracledb.OUT_FORMAT_OBJECT };
@@ -14,6 +14,8 @@ const CABECERA = `r.id_receta, r.numero_receta, r.indicaciones, r.estado,
 
 // GET /api/recetas — lista de recetas electrónicas / GET /api/recetas?id=N — detalle con stock
 export async function GET(req: Request) {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
   const id = Number(new URL(req.url).searchParams.get("id"));
   const conn = await getConnection();
   try {
@@ -70,10 +72,13 @@ export async function GET(req: Request) {
 
 // POST /api/recetas — entregar (descuenta stock) / anular
 export async function POST(req: Request) {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
+  const sesion = leerSesion()!;
   const b = await req.json();
   const id = Number(b.id_receta);
   if (!id) return Response.json({ error: "Receta inválida." }, { status: 400 });
-  const idUsuario = Number(leerSesion()?.id ?? b.id_usuario ?? 1);
+  const idUsuario = sesion.id;
   const conn = await getConnection();
   try {
     await asegurarRecetas(conn);

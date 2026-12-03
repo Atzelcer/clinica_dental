@@ -23,15 +23,17 @@ export const PANELES: PanelDef[] = [
   { clave: "REPORTES", href: "/reportes", label: "Reportes", grupo: "operacion", descripcion: "Reportes en Excel, PDF y Word" },
   { clave: "PERSONAL", href: "/personal", label: "Personal", grupo: "operacion", descripcion: "Gestión del personal de la clínica (solo administración)" },
   { clave: "SEGURIDAD", href: "/seguridad", label: "Administración", grupo: "operacion", descripcion: "Usuarios, roles y paneles (solo administración)" },
+  { clave: "DESARROLLADOR", href: "/desarrollador", label: "SQL / Esquema", grupo: "operacion", tag: "DEV", descripcion: "Diseño lógico (pata de gallo), tablas y editor SQL" },
 ];
 
 // Valores por defecto (solo se usan al sembrar la base y como respaldo).
 export const PANELES_POR_DEFECTO: Record<string, string[]> = {
-  ADMINISTRADOR: PANELES.map((p) => p.clave),
+  ADMINISTRADOR: PANELES.map((p) => p.clave).filter((c) => c !== "DESARROLLADOR"),
   ODONTOLOGO: ["INICIO", "AGENDA", "PACIENTES", "ODONTOGRAMA", "REPORTES"],
   RECEPCIONISTA: ["RECEPCION", "AGENDA", "PACIENTES", "REPORTES"],
   CAJERO: ["CAJA", "FACTURACION", "REPORTES"],
   FARMACEUTICO: ["INICIO", "FARMACIA", "REPORTES"],
+  DESARROLLADOR: ["INICIO", "DESARROLLADOR"],
 };
 
 export function hrefsDeClaves(claves: string[]): string[] {

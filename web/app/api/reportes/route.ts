@@ -1,9 +1,12 @@
 import { getConnection, oracledb } from "@/lib/db";
+import { exigirSesion } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 // GET /api/reportes — RF23/RF24: resumen financiero + agenda
 export async function GET() {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
   const conn = await getConnection();
   try {
     const fin = await conn.execute("SELECT * FROM vw_resumen_financiero ORDER BY mes", [], {
