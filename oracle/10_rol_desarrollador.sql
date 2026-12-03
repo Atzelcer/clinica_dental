@@ -51,7 +51,7 @@ BEGIN
                 p_ci           => '9999999',
                 p_nombres      => 'Desarrollador',
                 p_apellidos    => 'Sistema',
-                p_cargo        => 'DESARROLLADOR',
+                p_cargo        => 'ADMINISTRADOR',
                 p_especialidad => NULL,
                 p_matricula    => NULL,
                 p_telefono     => '70000000',
