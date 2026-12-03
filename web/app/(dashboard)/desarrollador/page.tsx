@@ -426,6 +426,17 @@ function ErdTab({
   const [pan, setPan] = useState({ x: 24, y: 24 });
   const [arrastrando, setArrastrando] = useState(false);
   const inicioArrastre = useRef({ x: 0, y: 0 });
+  const [posicionesManuales, setPosicionesManuales] = useState<
+    Record<string, { x: number; y: number }>
+  >({});
+  const arrastrandoNodo = useRef<{
+    nombre: string;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    movido: boolean;
+  } | null>(null);
   const [tablaSeleccionada, setTablaSeleccionada] = useState<string | null>(null);
 
   const BOX_W = 250;
@@ -461,8 +472,9 @@ function ErdTab({
     tablas.forEach((t, idx) => {
       const col = idx % COLS;
       const row = Math.floor(idx / COLS);
-      const x = col * (BOX_W + GAP_X);
-      const y = rowY[row] ?? 0;
+      const manual = posicionesManuales[t.nombre];
+      const x = manual ? manual.x : col * (BOX_W + GAP_X);
+      const y = manual ? manual.y : (rowY[row] ?? 0);
       const colsVisibles = Math.min(t.columnas.length, 10);
       const h = HEADER_H + Math.max(colsVisibles, 1) * ROW_H + (t.columnas.length > 10 ? 20 : 8);
       pos.set(t.nombre, { x, y, w: BOX_W, h, tabla: t });
@@ -471,7 +483,7 @@ function ErdTab({
     });
 
     return { pos, width: maxX, height: maxY };
-  }, [tablas]);
+  }, [tablas, posicionesManuales]);
 
   const tablasRelacionadas = useMemo(() => {
     if (!tablaSeleccionada) return new Set<string>();
@@ -490,6 +502,21 @@ function ErdTab({
   };
 
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (arrastrandoNodo.current) {
+      const dx = (e.clientX - arrastrandoNodo.current.startX) / zoom;
+      const dy = (e.clientY - arrastrandoNodo.current.startY) / zoom;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        arrastrandoNodo.current.movido = true;
+      }
+      const nombre = arrastrandoNodo.current.nombre;
+      const nx = arrastrandoNodo.current.origX + dx;
+      const ny = arrastrandoNodo.current.origY + dy;
+      setPosicionesManuales((prev) => ({
+        ...prev,
+        [nombre]: { x: nx, y: ny },
+      }));
+      return;
+    }
     if (!arrastrando) return;
     setPan({
       x: e.clientX - inicioArrastre.current.x,
@@ -497,7 +524,19 @@ function ErdTab({
     });
   };
 
-  const handleMouseUp = () => setArrastrando(false);
+  const handleMouseUp = () => {
+    setArrastrando(false);
+    if (arrastrandoNodo.current) {
+      const fueMovido = arrastrandoNodo.current.movido;
+      arrastrandoNodo.current = null;
+      if (fueMovido) {
+        // Evitar que el click inmediato deseleccione al soltar tras arrastrar
+        setTimeout(() => {
+          arrastrandoNodo.current = null;
+        }, 0);
+      }
+    }
+  };
 
   if (tablas.length === 0) {
     return (
@@ -646,10 +685,22 @@ function ErdTab({
                     key={tabla.nombre}
                     data-erd-node="true"
                     transform={`translate(${x}, ${y})`}
-                    onClick={() =>
-                      setTablaSeleccionada((prev) => (prev === tabla.nombre ? null : tabla.nombre))
-                    }
-                    className="cursor-pointer"
+                    onMouseDown={(e) => {
+                      e.stopPropagation();
+                      arrastrandoNodo.current = {
+                        nombre: tabla.nombre,
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        origX: x,
+                        origY: y,
+                        movido: false,
+                      };
+                    }}
+                    onClick={() => {
+                      if (arrastrandoNodo.current?.movido) return;
+                      setTablaSeleccionada((prev) => (prev === tabla.nombre ? null : tabla.nombre));
+                    }}
+                    className="cursor-grab active:cursor-grabbing"
                     opacity={atenuada ? 0.3 : 1}
                   >
                     <rect
