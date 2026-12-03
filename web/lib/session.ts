@@ -57,3 +57,13 @@ export function exigirAdmin(): Response | null {
   }
   return null;
 }
+
+// Exige sesión activa y opcionalmente uno de los roles permitidos.
+export function exigirSesion(rolesPermitidos?: string[]): Response | null {
+  const s = leerSesion();
+  if (!s) return Response.json({ error: "Sesión no válida. Inicia sesión nuevamente." }, { status: 401 });
+  if (rolesPermitidos && !rolesPermitidos.includes(s.rol)) {
+    return Response.json({ error: "No tienes permisos para acceder a este recurso." }, { status: 403 });
+  }
+  return null;
+}
