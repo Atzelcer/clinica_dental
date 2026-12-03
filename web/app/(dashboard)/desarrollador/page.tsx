@@ -1460,12 +1460,16 @@ function normalizarResultadoSql(data: any, ok: boolean): SqlResultado {
       error: data?.error ?? data?.message ?? "Error al ejecutar la sentencia SQL.",
     };
   }
-  const rows: Record<string, unknown>[] = Array.isArray(data?.rows)
+  const rows: Record<string, unknown>[] = Array.isArray(data?.filas)
+    ? data.filas
+    : Array.isArray(data?.rows)
     ? data.rows
     : Array.isArray(data?.data)
     ? data.data
     : [];
-  const columns: string[] = Array.isArray(data?.columns)
+  const columns: string[] = Array.isArray(data?.columnas)
+    ? data.columnas
+    : Array.isArray(data?.columns)
     ? data.columns
     : rows.length > 0
     ? Object.keys(rows[0])
