@@ -2,9 +2,9 @@ name: CI - Validación Docker y Build Web
 
 on:
   push:
-    branches: [main]
+    branches: [main, development]
   pull_request:
-    branches: [main]
+    branches: [main, development]
 
 jobs:
   validate:
