@@ -1,10 +1,12 @@
 import { getConnection, oracledb } from "@/lib/db";
 import { asegurarRecetas } from "@/lib/recetas";
-import { leerSesion } from "@/lib/session";
+import { exigirSesion, leerSesion } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
   const conn = await getConnection();
   try {
     const r = await conn.execute("SELECT * FROM vw_stock_vencimiento ORDER BY id_producto", [], {
@@ -18,6 +20,9 @@ export async function GET() {
 
 // POST /api/farmacia — RT04 compra / RT05 salida
 export async function POST(req: Request) {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
+  const sesion = leerSesion()!;
   const b = await req.json();
   const conn = await getConnection();
   try {
@@ -30,7 +35,7 @@ export async function POST(req: Request) {
           cant: Number(b.cantidad),
           costo: Number(b.costo_unitario),
           venc: b.fecha_vencimiento ? new Date(b.fecha_vencimiento) : null,
-          usu: Number(leerSesion()?.id ?? b.id_usuario ?? 1),
+          usu: sesion.id,
         }
       );
     } else {
@@ -40,7 +45,7 @@ export async function POST(req: Request) {
           prod: Number(b.id_producto),
           cant: Number(b.cantidad),
           mot: b.motivo || "Uso en consulta",
-          usu: Number(leerSesion()?.id ?? b.id_usuario ?? 1),
+          usu: sesion.id,
         }
       );
     }

@@ -1,9 +1,11 @@
 import { getConnection, oracledb } from "@/lib/db";
-import { leerSesion } from "@/lib/session";
+import { exigirSesion, leerSesion } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
   const conn = await getConnection();
   try {
     const r = await conn.execute(
@@ -19,6 +21,9 @@ export async function GET() {
 
 // PUT /api/citas — cambiar estado (confirmar, llegada, cancelar...) desde Recepción
 export async function PUT(req: Request) {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
+  const sesion = leerSesion()!;
   const b = await req.json();
   const validos = ["PROGRAMADA", "CONFIRMADA", "EN_ATENCION", "ATENDIDA", "CANCELADA", "NO_ASISTIO"];
   if (!validos.includes(b.estado)) {
@@ -28,7 +33,7 @@ export async function PUT(req: Request) {
   try {
     await conn.execute(
       `BEGIN PKG_PACIENTES_CITAS.prc_cambiar_estado_cita(:c,:e,:u); END;`,
-      { c: Number(b.id_cita), e: b.estado, u: Number(leerSesion()?.id ?? b.id_usuario ?? 3) }
+      { c: Number(b.id_cita), e: b.estado, u: sesion.id }
     );
     await conn.commit();
     return Response.json({ ok: true });
@@ -41,6 +46,9 @@ export async function PUT(req: Request) {
 
 // POST /api/citas — RT01: programar cita sin solapamiento (RN04)
 export async function POST(req: Request) {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
+  const sesion = leerSesion()!;
   const b = await req.json();
   const conn = await getConnection();
   try {
@@ -52,7 +60,7 @@ export async function POST(req: Request) {
         ini: new Date(b.inicio),
         dur: Number(b.duracion),
         mot: b.motivo,
-        usu: Number(leerSesion()?.id ?? b.id_usuario ?? 3),
+        usu: sesion.id,
         out: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
       }
     );
