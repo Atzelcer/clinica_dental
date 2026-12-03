@@ -663,10 +663,9 @@ function ErdTab({
                       stroke={stroke}
                       strokeWidth={activa && tablaSeleccionada ? 2.2 : 1.4}
                     />
-                    {/* Pata de gallo en lado N (origen FK) */}
-                    <line x1={x1} y1={y1} x2={x1 + dir1 * 12} y2={y1 - 6} stroke={stroke} strokeWidth={1.5} />
-                    <line x1={x1} y1={y1} x2={x1 + dir1 * 12} y2={y1 + 6} stroke={stroke} strokeWidth={1.5} />
-                    <line x1={x1 + dir1 * 12} y1={y1 - 6} x2={x1 + dir1 * 12} y2={y1 + 6} stroke={stroke} strokeWidth={1.2} />
+                    {/* Pata de gallo en lado N (origen FK): 3 puntas abiertas hacia el borde de la tabla */}
+                    <line x1={x1 + dir1 * 12} y1={y1} x2={x1} y2={y1 - 6} stroke={stroke} strokeWidth={1.5} />
+                    <line x1={x1 + dir1 * 12} y1={y1} x2={x1} y2={y1 + 6} stroke={stroke} strokeWidth={1.5} />
                     {/* Cardinalidad 1 en lado destino (PK) */}
                     <line x1={x2 + dir2 * 8} y1={y2 - 6} x2={x2 + dir2 * 8} y2={y2 + 6} stroke={stroke} strokeWidth={1.8} />
                   </g>
