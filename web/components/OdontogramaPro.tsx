@@ -398,7 +398,7 @@ export function OdontogramaPro({
                 disabled={guardando || hallazgos.length === 0}
                 className="w-full shrink-0"
               >
-                {guardando ? "Guardando en Oracle..." : "Guardar Atención (RT02)"}
+                {guardando ? "Guardando atención..." : "Guardar atención"}
               </Button>
             )}
           </CardContent>
