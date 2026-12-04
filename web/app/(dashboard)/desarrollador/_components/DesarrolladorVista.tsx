@@ -412,12 +412,28 @@ function ConceptualTab({
   >({});
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("dev_conceptual_posiciones");
-      if (saved) setPosicionesManuales(JSON.parse(saved));
-    } catch {
-      // ignorar errores de localStorage
-    }
+    let activo = true;
+    fetch("/api/desarrollador/layout?tipo=conceptual")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (activo && data?.posiciones && Object.keys(data.posiciones).length > 0) {
+          setPosicionesManuales(data.posiciones);
+          return;
+        }
+        const saved = localStorage.getItem("dev_conceptual_posiciones");
+        if (activo && saved) setPosicionesManuales(JSON.parse(saved));
+      })
+      .catch(() => {
+        try {
+          const saved = localStorage.getItem("dev_conceptual_posiciones");
+          if (activo && saved) setPosicionesManuales(JSON.parse(saved));
+        } catch {
+          // ignorar
+        }
+      });
+    return () => {
+      activo = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -519,6 +535,14 @@ function ConceptualTab({
       const fueMovido = arrastrandoNodo.current.movido;
       arrastrandoNodo.current = null;
       if (fueMovido) {
+        setPosicionesManuales((actual) => {
+          fetch("/api/desarrollador/layout", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ tipo: "conceptual", posiciones: actual }),
+          }).catch(() => {});
+          return actual;
+        });
         setTimeout(() => {
           arrastrandoNodo.current = null;
         }, 0);
@@ -566,6 +590,11 @@ function ConceptualTab({
               setZoom(0.65);
               setPan({ x: 30, y: 30 });
               setPosicionesManuales({});
+              fetch("/api/desarrollador/layout", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ tipo: "conceptual", posiciones: {} }),
+              }).catch(() => {});
               try {
                 localStorage.removeItem("dev_conceptual_posiciones");
               } catch {
@@ -773,12 +802,28 @@ function ErdTab({
   >({});
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("dev_erd_posiciones");
-      if (saved) setPosicionesManuales(JSON.parse(saved));
-    } catch {
-      // ignorar errores de localStorage
-    }
+    let activo = true;
+    fetch("/api/desarrollador/layout?tipo=erd")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (activo && data?.posiciones && Object.keys(data.posiciones).length > 0) {
+          setPosicionesManuales(data.posiciones);
+          return;
+        }
+        const saved = localStorage.getItem("dev_erd_posiciones");
+        if (activo && saved) setPosicionesManuales(JSON.parse(saved));
+      })
+      .catch(() => {
+        try {
+          const saved = localStorage.getItem("dev_erd_posiciones");
+          if (activo && saved) setPosicionesManuales(JSON.parse(saved));
+        } catch {
+          // ignorar
+        }
+      });
+    return () => {
+      activo = false;
+    };
   }, []);
 
   useEffect(() => {

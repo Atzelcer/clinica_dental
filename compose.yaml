@@ -22,6 +22,8 @@ services:
       context: ./web
       dockerfile: Dockerfile
     container_name: clinica-web
+    volumes:
+      - ./web/data:/app/data
     depends_on:
       oracle:
         condition: service_healthy
