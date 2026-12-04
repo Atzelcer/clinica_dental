@@ -748,6 +748,26 @@ function ErdTab({
   const [pan, setPan] = useState({ x: 24, y: 24 });
   const [arrastrando, setArrastrando] = useState(false);
   const inicioArrastre = useRef({ x: 0, y: 0 });
+  const [pantallaCompleta, setPantallaCompleta] = useState(false);
+  const contenedorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onFsChange = () => setPantallaCompleta(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement && contenedorRef.current) {
+        await contenedorRef.current.requestFullscreen();
+      } else if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      setPantallaCompleta((v) => !v);
+    }
+  };
   const [posicionesManuales, setPosicionesManuales] = useState<
     Record<string, { x: number; y: number }>
   >({});
@@ -936,6 +956,15 @@ function ErdTab({
           <Button
             variant="outline"
             size="sm"
+            onClick={toggleFullscreen}
+            className="h-7 px-2 text-xs"
+            title={pantallaCompleta ? "Salir de pantalla completa (Esc)" : "Pantalla completa (F11)"}
+          >
+            {pantallaCompleta ? "Salir pantalla completa" : "Pantalla grande"}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => {
               setZoom(0.9);
               setPan({ x: 24, y: 24 });
@@ -948,8 +977,8 @@ function ErdTab({
         </div>
       </CardHeader>
 
-      <CardContent className="p-0">
-        <div className="relative h-[620px] w-full overflow-hidden bg-slate-50">
+      <CardContent className={cn("p-0", pantallaCompleta && "flex-1")}>
+        <div className={cn("relative w-full overflow-hidden bg-slate-50", pantallaCompleta ? "h-full min-h-[calc(100vh-110px)]" : "h-[620px]")}>
           <svg
             className={cn("h-full w-full select-none", arrastrando ? "cursor-grabbing" : "cursor-grab")}
             onMouseDown={handleMouseDown}
