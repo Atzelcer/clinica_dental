@@ -1,10 +1,22 @@
-# Dockerfile Next.js standalone para VM Ampere en Oracle Cloud (ARM64)
-# Build: docker compose build web  →  Run: docker compose up web
+# Dockerfile Next.js multistage (targets: dev y prod)
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 
+# Target para desarrollo local (hot-reload)
+FROM node:22-alpine AS dev
+WORKDIR /app
+ENV NODE_ENV=development \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+EXPOSE 3000
+CMD ["npm", "run", "dev"]
+
+# Build de producción (output standalone)
 FROM node:22-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
@@ -12,9 +24,13 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
-FROM node:22-alpine AS runner
+# Target para producción (imagen ligera standalone)
+FROM node:22-alpine AS prod
 WORKDIR /app
-ENV NODE_ENV=production PORT=3000
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static

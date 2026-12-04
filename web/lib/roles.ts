@@ -23,11 +23,16 @@ export const PANELES: PanelDef[] = [
   { clave: "REPORTES", href: "/reportes", label: "Reportes", grupo: "operacion", descripcion: "Reportes en Excel, PDF y Word" },
   { clave: "PERSONAL", href: "/personal", label: "Personal", grupo: "operacion", descripcion: "Gestión del personal de la clínica (solo administración)" },
   { clave: "SEGURIDAD", href: "/seguridad", label: "Administración", grupo: "operacion", descripcion: "Usuarios, roles y paneles (solo administración)" },
+  { clave: "DEV_CONCEPTUAL", href: "/desarrollador/conceptual", label: "Diseño Conceptual", grupo: "operacion", tag: "DEV", descripcion: "Modelo Entidad-Relación (entidades, óvalos y rombos)" },
+  { clave: "DEV_LOGICO", href: "/desarrollador/logico", label: "Diseño Lógico", grupo: "operacion", tag: "DEV", descripcion: "Diagrama Pata de Gallo (ERD)" },
+  { clave: "DEV_TABLAS", href: "/desarrollador/tablas", label: "Explorador Tablas", grupo: "operacion", tag: "DEV", descripcion: "Estructura de tablas y vista previa de registros" },
+  { clave: "DEV_SQL", href: "/desarrollador/sql", label: "Editor SQL", grupo: "operacion", tag: "DEV", descripcion: "Consola SQL controlada con plantillas" },
 ];
 
 // Valores por defecto (solo se usan al sembrar la base y como respaldo).
 export const PANELES_POR_DEFECTO: Record<string, string[]> = {
-  ADMINISTRADOR: PANELES.map((p) => p.clave),
+  ADMINISTRADOR: PANELES.filter((p) => !p.clave.startsWith("DEV_")).map((p) => p.clave),
+  DESARROLLADOR: ["INICIO", "DEV_CONCEPTUAL", "DEV_LOGICO", "DEV_TABLAS", "DEV_SQL"],
   ODONTOLOGO: ["INICIO", "AGENDA", "PACIENTES", "ODONTOGRAMA", "REPORTES"],
   RECEPCIONISTA: ["RECEPCION", "AGENDA", "PACIENTES", "REPORTES"],
   CAJERO: ["CAJA", "FACTURACION", "REPORTES"],

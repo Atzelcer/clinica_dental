@@ -1,0 +1,37 @@
+# Base común para Sistema Integral de Clínica Dental - SIS306
+# Uso local:      docker compose up -d
+# Uso producción: docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+
+services:
+  oracle:
+    image: gvenzl/oracle-free:23.26.3
+    container_name: clinica-oracle
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+      - ./oracle:/container-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+    networks:
+      - clinica
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: clinica-web
+    volumes:
+      - ./web/data:/app/data
+    depends_on:
+      oracle:
+        condition: service_healthy
+    networks:
+      - clinica
+
+volumes:
+  oracle-data:
+
+networks:
+  clinica:
