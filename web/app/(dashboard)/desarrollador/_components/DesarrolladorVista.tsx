@@ -439,6 +439,25 @@ function ConceptualTab({
   } | null>(null);
   const [entidadSeleccionada, setEntidadSeleccionada] = useState<string | null>(null);
   const [pantallaCompleta, setPantallaCompleta] = useState(false);
+  const contenedorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onFsChange = () => setPantallaCompleta(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement && contenedorRef.current) {
+        await contenedorRef.current.requestFullscreen();
+      } else if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      setPantallaCompleta((v) => !v);
+    }
+  };
 
   const BOX_W = 190;
   const BOX_H = 54;
@@ -508,7 +527,8 @@ function ConceptualTab({
   };
 
   return (
-    <Card className={cn("overflow-hidden", pantallaCompleta && "fixed inset-3 z-50 flex flex-col shadow-2xl")}>
+    <div ref={contenedorRef} className={cn(pantallaCompleta && "bg-white h-screen w-screen flex flex-col")}>
+    <Card className={cn("overflow-hidden", pantallaCompleta && "flex-1 flex flex-col rounded-none border-0")}>
       <CardHeader className="flex-wrap gap-2 border-b border-slate-100 bg-slate-50/60 py-3">
         <div className="flex items-center gap-2">
           <Layers className="h-4 w-4 text-teal-700" />
@@ -534,8 +554,8 @@ function ConceptualTab({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setPantallaCompleta((v) => !v)}
-            title={pantallaCompleta ? "Salir de pantalla completa" : "Pantalla completa"}
+            onClick={toggleFullscreen}
+            title={pantallaCompleta ? "Salir de pantalla completa (Esc)" : "Pantalla completa (F11)"}
           >
             {pantallaCompleta ? "Salir pantalla completa" : "Pantalla grande"}
           </Button>
@@ -713,6 +733,7 @@ function ConceptualTab({
         </div>
       </CardContent>
     </Card>
+    </div>
   );
 }
 
@@ -869,7 +890,8 @@ function ErdTab({
   }
 
   return (
-    <Card className={cn("overflow-hidden", pantallaCompleta && "fixed inset-3 z-50 flex flex-col shadow-2xl")}>
+    <div ref={contenedorRef} className={cn(pantallaCompleta && "bg-white h-screen w-screen flex flex-col")}>
+    <Card className={cn("overflow-hidden", pantallaCompleta && "flex-1 flex flex-col rounded-none border-0")}>
       <CardHeader className="flex-wrap gap-2 border-b border-slate-100 bg-slate-50/60 py-3">
         <div className="flex items-center gap-2">
           <GitFork className="h-4 w-4 text-[#0D7A72]" />
