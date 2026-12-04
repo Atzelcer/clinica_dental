@@ -1,5 +1,5 @@
 import { getConnection, oracledb } from "@/lib/db";
-import { leerSesion } from "@/lib/session";
+import { exigirSesion, leerSesion } from "@/lib/session";
 import { asegurarProductos } from "@/lib/productos";
 
 export const dynamic = "force-dynamic";
@@ -7,6 +7,8 @@ const OBJ = { outFormat: oracledb.OUT_FORMAT_OBJECT };
 
 // GET /api/caja?fecha=YYYY-MM-DD — datos del panel de Caja (cierre del día y del mes)
 export async function GET(req: Request) {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
   const fecha = new URL(req.url).searchParams.get("fecha") || "";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
     return Response.json({ error: "Parámetro fecha inválido." }, { status: 400 });
@@ -107,8 +109,11 @@ export async function GET(req: Request) {
 
 // POST /api/caja — acciones de cajero: cobrar (emitir factura) y registrar egreso
 export async function POST(req: Request) {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
+  const sesion = leerSesion()!;
   const b = await req.json();
-  const idUsuario = Number(leerSesion()?.id ?? b.id_usuario ?? 4);
+  const idUsuario = sesion.id;
   const conn = await getConnection();
   try {
     if (b.accion === "egreso") {

@@ -1,10 +1,13 @@
 import { getConnection, oracledb } from "@/lib/db";
+import { exigirSesion } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 const OBJ = { outFormat: oracledb.OUT_FORMAT_OBJECT };
 
 // GET /api/recepcion?fecha=YYYY-MM-DD — datos del panel de Recepción
 export async function GET(req: Request) {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
   const fecha = new URL(req.url).searchParams.get("fecha") || "";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
     return Response.json({ error: "Parámetro fecha inválido." }, { status: 400 });

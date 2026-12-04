@@ -1,9 +1,11 @@
 import { getConnection, oracledb } from "@/lib/db";
-import { leerSesion } from "@/lib/session";
+import { exigirSesion, leerSesion } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
   const conn = await getConnection();
   try {
     const r = await conn.execute(
@@ -71,6 +73,9 @@ export async function GET() {
 
 // POST /api/facturas — RT06 emitir / RT07 anular
 export async function POST(req: Request) {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
+  const sesion = leerSesion()!;
   const b = await req.json();
   const conn = await getConnection();
   try {
@@ -80,7 +85,7 @@ export async function POST(req: Request) {
         {
           fac: Number(b.id_factura),
           mot: b.motivo_anulacion || "Anulación administrativa",
-          usu: Number(leerSesion()?.id ?? b.id_usuario ?? 1),
+          usu: sesion.id,
         }
       );
       await conn.commit();
@@ -107,7 +112,7 @@ export async function POST(req: Request) {
         nit: b.nit_ci_cliente,
         razon: b.razon_social,
         met: b.metodo_pago,
-        usu: Number(leerSesion()?.id ?? b.id_usuario ?? 3),
+        usu: sesion.id,
         fac: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
       }
     );

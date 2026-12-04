@@ -1,11 +1,13 @@
 import { getConnection, oracledb } from "@/lib/db";
-import { leerSesion } from "@/lib/session";
+import { exigirSesion, leerSesion } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 const OBJ = { outFormat: oracledb.OUT_FORMAT_OBJECT };
 
 // GET /api/certificados — certificados emitidos
 export async function GET() {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
   const conn = await getConnection();
   try {
     const r = await conn.execute(
@@ -32,13 +34,16 @@ export async function GET() {
 
 // POST /api/certificados — emitir (PKG_DOCUMENTOS_CLINICOS.prc_emitir_certificado)
 export async function POST(req: Request) {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
+  const sesion = leerSesion()!;
   const b = await req.json();
   const idAtencion = Number(b.id_atencion);
   if (!idAtencion) return Response.json({ error: "Selecciona la atención." }, { status: 400 });
   if (!["SALUD_BUCAL", "REPOSO", "ASISTENCIA"].includes(b.tipo)) {
     return Response.json({ error: "Tipo de certificado inválido." }, { status: 400 });
   }
-  const idUsuario = Number(leerSesion()?.id ?? b.id_usuario ?? 2);
+  const idUsuario = sesion.id;
   const conn = await getConnection();
   try {
     const r = await conn.execute(

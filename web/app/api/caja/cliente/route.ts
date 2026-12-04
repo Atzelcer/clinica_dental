@@ -1,10 +1,13 @@
 import { getConnection, oracledb } from "@/lib/db";
+import { exigirSesion } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 const OBJ = { outFormat: oracledb.OUT_FORMAT_OBJECT };
 
 // GET /api/caja/cliente?id_paciente=N — ficha de cobro del cliente
 export async function GET(req: Request) {
+  const denegado = exigirSesion();
+  if (denegado) return denegado;
   const id = Number(new URL(req.url).searchParams.get("id_paciente"));
   if (!id) return Response.json({ error: "Cliente inválido." }, { status: 400 });
   const conn = await getConnection();
