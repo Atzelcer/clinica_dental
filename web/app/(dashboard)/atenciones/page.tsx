@@ -7,10 +7,14 @@ import { Card, CardContent, Input, Badge, Button } from "@/components/ui";
 import { DropdownSelect } from "@/components/DropdownSelect";
 import { Modal } from "@/components/Modal";
 import { CertificadosModal } from "@/components/CertificadosModal";
+import { PostAtencionModal, type ResultadoAtencion } from "@/components/PostAtencionModal";
+import { AlertTriangle } from "lucide-react";
 
 interface CitaOpt {
   ID_CITA: number;
   PACIENTE: string;
+  NRO_EXPEDIENTE: string;
+  ALERGIAS: string | null;
   ODONTOLOGO: string;
   MOTIVO: string;
   ESTADO: string;
@@ -31,17 +35,15 @@ export default function AtencionesPage() {
   const [histOpen, setHistOpen] = useState(false);
   const [certOpen, setCertOpen] = useState(false);
 
-  const [idCita, setIdCita] = useState("1");
-  const [motivoConsulta, setMotivoConsulta] = useState("Control y evaluación odontológica");
-  const [diagnostico, setDiagnostico] = useState("Caries oclusal en molar 16 y restauración previa en 26");
-  const [observaciones, setObservaciones] = useState("Paciente colaborador. Se indica resina compuesta.");
-  const [hallazgos, setHallazgos] = useState<HallazgoFDI[]>([
-    { pieza: "16", superficie: "O", condicion: "caries", hallazgo: "Caries (O)" },
-    { pieza: "26", superficie: "M", condicion: "restoration", hallazgo: "Restauración (M)" },
-    { pieza: "36", superficie: "O", condicion: "endo", hallazgo: "Endodoncia (O)" },
-  ]);
+  const [idCita, setIdCita] = useState("");
+  const [diagnostico, setDiagnostico] = useState("");
+  const [observaciones, setObservaciones] = useState("");
+  const [hallazgos, setHallazgos] = useState<HallazgoFDI[]>([]);
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [resultado, setResultado] = useState<ResultadoAtencion | null>(null);
+
+  const citaActual = citas.find((c) => String(c.ID_CITA) === idCita) ?? null;
 
   async function cargarDatos() {
     const res = await fetch("/api/atenciones");
@@ -49,7 +51,13 @@ export default function AtencionesPage() {
     const listCitas: CitaOpt[] = data.citas ?? [];
     setCitas(listCitas);
     setAtenciones(data.atenciones ?? []);
-    if (listCitas.length > 0) setIdCita(String(listCitas[0].ID_CITA));
+    setIdCita((actual) =>
+      listCitas.some((c) => String(c.ID_CITA) === actual)
+        ? actual
+        : listCitas.length > 0
+          ? String(listCitas[0].ID_CITA)
+          : ""
+    );
   }
 
   useEffect(() => {
@@ -57,6 +65,14 @@ export default function AtencionesPage() {
   }, []);
 
   async function guardarAtencion() {
+    if (!citaActual) {
+      setMensaje({ ok: false, texto: "Selecciona la cita del paciente que estás atendiendo." });
+      return;
+    }
+    if (!diagnostico.trim()) {
+      setMensaje({ ok: false, texto: "Escribe el diagnóstico principal antes de guardar la atención." });
+      return;
+    }
     setGuardando(true);
     setMensaje(null);
     try {
@@ -65,10 +81,9 @@ export default function AtencionesPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id_cita: Number(idCita),
-          motivo_consulta: motivoConsulta,
+          motivo_consulta: citaActual.MOTIVO || "Consulta odontológica",
           diagnostico,
           observaciones,
-          id_usuario: 2,
           hallazgos: hallazgos.map((h) => ({
             pieza: Number(h.pieza),
             superficie: h.superficie,
@@ -80,10 +95,11 @@ export default function AtencionesPage() {
       if (!res.ok) {
         setMensaje({ ok: false, texto: data.error || "Error al guardar atención" });
       } else {
-        setMensaje({
-          ok: true,
-          texto: `Atención #${data.id_atencion} registrada en Oracle con ${hallazgos.length} piezas FDI.`,
-        });
+        setMensaje(null);
+        setResultado(data as ResultadoAtencion);
+        setDiagnostico("");
+        setObservaciones("");
+        setHallazgos([]);
         await cargarDatos();
       }
     } catch (err) {
@@ -128,28 +144,45 @@ export default function AtencionesPage() {
                 label: `#${c.ID_CITA} · ${c.PACIENTE}`,
                 description: `${c.FECHA_STR} — ${c.ESTADO}`,
               }))}
+              placeholder={citas.length === 0 ? "Sin citas pendientes" : "Selecciona la cita"}
             />
           </div>
           <div>
             <label className="mb-1 block text-[11px] font-medium text-slate-500">
               Diagnóstico principal
             </label>
-            <Input value={diagnostico} onChange={(e) => setDiagnostico(e.target.value)} />
+            <Input
+              value={diagnostico}
+              onChange={(e) => setDiagnostico(e.target.value)}
+              placeholder="Ej.: Caries oclusal en molar 16"
+            />
           </div>
           <div>
             <label className="mb-1 block text-[11px] font-medium text-slate-500">
-              Motivo / Observaciones
+              Observaciones
             </label>
             <Input
               value={observaciones}
-              onChange={(e) => {
-                setObservaciones(e.target.value);
-                setMotivoConsulta(e.target.value);
-              }}
+              onChange={(e) => setObservaciones(e.target.value)}
+              placeholder="Notas de la sesión (opcional)"
             />
           </div>
         </CardContent>
       </Card>
+
+      {citaActual?.ALERGIAS && !/ninguna/i.test(citaActual.ALERGIAS) && (
+        <div className="flex shrink-0 items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>
+            <b>{citaActual.PACIENTE}</b> tiene alergias registradas: {citaActual.ALERGIAS}
+          </span>
+        </div>
+      )}
+      {citas.length === 0 && (
+        <div className="shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+          No tienes citas pendientes de atender. Las citas aparecen aquí cuando están programadas o confirmadas.
+        </div>
+      )}
 
       <OdontogramaPro
         hallazgos={hallazgos}
@@ -158,6 +191,8 @@ export default function AtencionesPage() {
         guardando={guardando}
         mensaje={mensaje}
       />
+
+      <PostAtencionModal resultado={resultado} onClose={() => setResultado(null)} />
 
       <CertificadosModal open={certOpen} onClose={() => setCertOpen(false)} atenciones={atenciones} />
 

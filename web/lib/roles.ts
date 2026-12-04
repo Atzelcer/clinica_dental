@@ -17,6 +17,7 @@ export const PANELES: PanelDef[] = [
   { clave: "AGENDA", href: "/citas", label: "Agenda", grupo: "clinica", tag: "RT01", descripcion: "Agenda multi-odontólogo y programación de citas" },
   { clave: "PACIENTES", href: "/pacientes", label: "Pacientes", grupo: "clinica", descripcion: "Expedientes y datos de pacientes" },
   { clave: "ODONTOGRAMA", href: "/atenciones", label: "Odontograma", grupo: "clinica", tag: "FDI", descripcion: "Atención clínica y odontograma FDI" },
+  { clave: "MIS_PACIENTES", href: "/mis-pacientes", label: "Mis pacientes", grupo: "clinica", tag: "HCE", descripcion: "Historial clínico dental de cada paciente en carpetas" },
   { clave: "CAJA", href: "/caja", label: "Caja", grupo: "operacion", descripcion: "Cobros, cierre de caja y resumen financiero" },
   { clave: "FARMACIA", href: "/farmacia", label: "Farmacia", grupo: "operacion", tag: "RT04", descripcion: "Inventario, compras y salidas" },
   { clave: "FACTURACION", href: "/facturas", label: "Facturación", grupo: "operacion", tag: "RT06", descripcion: "Emisión y anulación de facturas" },
@@ -33,7 +34,7 @@ export const PANELES: PanelDef[] = [
 export const PANELES_POR_DEFECTO: Record<string, string[]> = {
   ADMINISTRADOR: PANELES.filter((p) => !p.clave.startsWith("DEV_")).map((p) => p.clave),
   DESARROLLADOR: ["INICIO", "DEV_CONCEPTUAL", "DEV_LOGICO", "DEV_TABLAS", "DEV_SQL"],
-  ODONTOLOGO: ["INICIO", "AGENDA", "PACIENTES", "ODONTOGRAMA", "REPORTES"],
+  ODONTOLOGO: ["INICIO", "AGENDA", "PACIENTES", "ODONTOGRAMA", "MIS_PACIENTES", "REPORTES"],
   RECEPCIONISTA: ["RECEPCION", "AGENDA", "PACIENTES", "REPORTES"],
   CAJERO: ["CAJA", "FACTURACION", "REPORTES"],
   FARMACEUTICO: ["INICIO", "FARMACIA", "REPORTES"],
