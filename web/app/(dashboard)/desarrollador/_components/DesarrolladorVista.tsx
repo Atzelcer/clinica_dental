@@ -438,11 +438,12 @@ function ConceptualTab({
     movido: boolean;
   } | null>(null);
   const [entidadSeleccionada, setEntidadSeleccionada] = useState<string | null>(null);
+  const [pantallaCompleta, setPantallaCompleta] = useState(false);
 
   const BOX_W = 190;
   const BOX_H = 54;
-  const GAP_X = 140;
-  const GAP_Y = 100;
+  const GAP_X = 260;
+  const GAP_Y = 190;
   const COLS = 4;
 
   const layout = useMemo(() => {
@@ -507,7 +508,7 @@ function ConceptualTab({
   };
 
   return (
-    <Card className="overflow-hidden">
+    <Card className={cn("overflow-hidden", pantallaCompleta && "fixed inset-3 z-50 flex flex-col shadow-2xl")}>
       <CardHeader className="flex-wrap gap-2 border-b border-slate-100 bg-slate-50/60 py-3">
         <div className="flex items-center gap-2">
           <Layers className="h-4 w-4 text-teal-700" />
@@ -533,8 +534,16 @@ function ConceptualTab({
           <Button
             variant="outline"
             size="sm"
+            onClick={() => setPantallaCompleta((v) => !v)}
+            title={pantallaCompleta ? "Salir de pantalla completa" : "Pantalla completa"}
+          >
+            {pantallaCompleta ? "Salir pantalla completa" : "Pantalla grande"}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => {
-              setZoom(0.85);
+              setZoom(0.65);
               setPan({ x: 30, y: 30 });
               setPosicionesManuales({});
               try {
@@ -548,8 +557,8 @@ function ConceptualTab({
           </Button>
         </div>
       </CardHeader>
-      <CardContent className="p-0">
-        <div className="relative h-[620px] w-full overflow-hidden bg-slate-50">
+      <CardContent className={cn("p-0", pantallaCompleta && "flex-1")}>
+        <div className={cn("relative w-full overflow-hidden bg-slate-50", pantallaCompleta ? "h-full min-h-[calc(100vh-140px)]" : "h-[620px]")}>
           <svg
             className={cn("h-full w-full select-none", arrastrando ? "cursor-grabbing" : "cursor-grab")}
             onMouseDown={handleMouseDown}
@@ -860,7 +869,7 @@ function ErdTab({
   }
 
   return (
-    <Card className="overflow-hidden">
+    <Card className={cn("overflow-hidden", pantallaCompleta && "fixed inset-3 z-50 flex flex-col shadow-2xl")}>
       <CardHeader className="flex-wrap gap-2 border-b border-slate-100 bg-slate-50/60 py-3">
         <div className="flex items-center gap-2">
           <GitFork className="h-4 w-4 text-[#0D7A72]" />
