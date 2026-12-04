@@ -1144,6 +1144,7 @@ function ErdTab({
         </div>
       </CardContent>
     </Card>
+    </div>
   );
 }
 
